@@ -1,0 +1,66 @@
+﻿
+> @gfa/backend@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 D:/aari work/backend
+
+ Γ£ô test/google-payload.test.ts (7 tests) 110ms
+ Γ£ô test/ai-mock.test.ts (22 tests) 316ms
+ Γ£ô test/google-live.test.ts (5 tests) 8683ms
+ Γ£ô test/security.test.ts (8 tests) 10102ms
+   Γ£ô security integration > rejects mutating requests from disallowed origins even with a valid CSRF token  793ms
+ Γ¥» test/api.test.ts (11 tests | 1 failed) 10569ms
+   Γ£ô API integration > reports health and auth/integration configuration 41ms
+   Γ£ô API integration > enforces authentication on protected endpoints 50ms
+   Γ£ô API integration > issues CSRF cookies and rejects mutations without a matching token 190ms
+   Γ£ô API integration > authenticates the demo session and returns the current user 36ms
+   Γ£ô API integration > generates a student feedback form and records generation history 274ms
+   Γ£ô API integration > validates AI generation input  514ms
+   Γ£ô API integration > supports draft form CRUD with validation and search  610ms
+   Γ£ô API integration > prevents one user from reading, updating or deleting another user's forms 210ms
+   ├ù API integration > creates a mock Google Form, stores it and serves a public preview page 215ms
+     ΓåÆ expected 53 to be 13 // Object.is equality
+   Γ£ô API integration > validates create-google requests and generation ownership 108ms
+   Γ£ô API integration > logs out by deleting the server-side session and clearing the cookie 62ms
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 1 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  test/api.test.ts > API integration > creates a mock Google Form, stores it and serves a public preview page
+AssertionError: expected 53 to be 13 // Object.is equality
+
+- Expected
++ Received
+
+- 13
++ 53
+
+ Γ¥» test/api.test.ts:289:64
+    287|     expect(html).toContain("The teacher explains concepts clearly.");
+    288|     expect(html).toContain("<form id=\"mock-google-form\"");
+    289|     expect((html.match(/aria-required="true"/g) ?? []).length).toBe(13ΓÇª
+       |                                                                ^
+    290|     expect((html.match(/data-question-type="LINEAR_SCALE"/g) ?? []).leΓÇª
+    291| 
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/1]ΓÄ»
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 52 passed (53)
+   Start at  20:50:36
+   Duration  17.54s (transform 4.73s, setup 0ms, collect 18.40s, tests 29.78s, environment 5ms, prepare 3.03s)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path D:\aari work\backend
+npm error workspace @gfa/backend@1.0.0
+npm error location D:\aari work\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c vitest run

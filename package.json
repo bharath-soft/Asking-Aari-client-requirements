@@ -1,0 +1,32 @@
+{
+  "name": "ai-google-form-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered Google Form automation tool: generate, edit and publish Google Forms from natural language.",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "predev": "npm run build -w @gfa/shared",
+    "dev": "concurrently -k -n backend,frontend -c magenta,cyan \"npm run dev -w @gfa/backend\" \"npm run dev -w @gfa/frontend\"",
+    "dev:backend": "npm run dev -w @gfa/backend",
+    "dev:frontend": "npm run dev -w @gfa/frontend",
+    "prebuild": "npm run build -w @gfa/shared",
+    "build": "npm run build -w @gfa/backend && npm run build -w @gfa/frontend",
+    "start": "npm run start -w @gfa/backend",
+    "db:migrate": "npm run db:migrate -w @gfa/backend",
+    "pretest": "npm run build -w @gfa/shared",
+    "test": "npm run test -w @gfa/backend && npm run test -w @gfa/frontend",
+    "test:backend": "npm run test -w @gfa/backend",
+    "test:frontend": "npm run test -w @gfa/frontend",
+    "typecheck": "npm run build -w @gfa/shared && npm run typecheck -w @gfa/backend && npm run typecheck -w @gfa/frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}
