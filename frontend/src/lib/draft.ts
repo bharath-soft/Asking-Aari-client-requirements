@@ -8,6 +8,21 @@ import {
   type Scale,
 } from "@gfa/shared";
 
+export const DRAFT_STORAGE_PREFIX = "gfa_editor_draft_v1:";
+
+export function draftStorageKey(userId: string): string {
+  return `${DRAFT_STORAGE_PREFIX}${userId}`;
+}
+
+/** Removes the persisted working draft for a user (used on explicit sign-out). */
+export function removeStoredDraft(userId: string): void {
+  try {
+    window.localStorage.removeItem(draftStorageKey(userId));
+  } catch {
+    // Storage failures (private mode, quota, …) must never break sign-out.
+  }
+}
+
 export interface DraftQuestion {
   clientId: string;
   text: string;

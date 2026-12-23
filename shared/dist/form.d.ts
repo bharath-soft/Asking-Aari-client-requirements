@@ -532,6 +532,8 @@ export declare const createGoogleFormRequestSchema: z.ZodObject<{
         description?: string | undefined;
     }>;
     generationId: z.ZodOptional<z.ZodString>;
+    /** When present, the saved draft/published record is updated in place instead of creating a duplicate. */
+    formId: z.ZodOptional<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
     form: {
         title: string;
@@ -551,6 +553,7 @@ export declare const createGoogleFormRequestSchema: z.ZodObject<{
         }[];
     };
     generationId?: string | undefined;
+    formId?: string | undefined;
 }, {
     form: {
         title: string;
@@ -570,6 +573,7 @@ export declare const createGoogleFormRequestSchema: z.ZodObject<{
         description?: string | undefined;
     };
     generationId?: string | undefined;
+    formId?: string | undefined;
 }>;
 export type CreateGoogleFormRequest = z.infer<typeof createGoogleFormRequestSchema>;
 export declare const saveFormRequestSchema: z.ZodObject<{

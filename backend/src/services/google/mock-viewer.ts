@@ -251,6 +251,7 @@ export function renderMockGoogleFormPage(form: MockViewerForm): string {
     var formCard = document.getElementById('mock-form-card');
     var success = document.getElementById('mock-success');
     if (formCard && success) {
+      form.classList.add('hidden');
       formCard.classList.add('hidden');
       success.classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -269,6 +270,7 @@ export function renderMockGoogleFormPage(form: MockViewerForm): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="data:," />
   <title>${title} — Demo Google Form Preview</title>
   <style>${STYLES}</style>
 </head>
@@ -281,7 +283,7 @@ export function renderMockGoogleFormPage(form: MockViewerForm): string {
       ${description}
       <p class="meta">* Indicates required question</p>
     </div>
-    <form id="mock-google-form" novalidate="false" autocomplete="off">
+    <form id="mock-google-form" autocomplete="off">
       ${blocks.join("\n")}
       <div class="card">
         <div class="actions">
@@ -309,6 +311,7 @@ export function renderMockGoogleFormPage(form: MockViewerForm): string {
     if (form) form.reset();
     var card = document.getElementById('mock-form-card');
     var success = document.getElementById('mock-success');
+    if (form) form.classList.remove('hidden');
     if (card) card.classList.remove('hidden');
     if (success) success.classList.add('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });

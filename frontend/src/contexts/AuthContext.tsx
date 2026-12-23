@@ -8,7 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import type { AuthConfig, User } from "@gfa/shared";
+import { removeStoredDraft } from "../lib/draft";
 import { api, getErrorMessage } from "../lib/api";
+
+const PROMPT_STORAGE_KEY = "gfa_generator_prompt_v1";
 
 interface AuthContextValue {
   user: User | null;
@@ -18,6 +21,8 @@ interface AuthContextValue {
   loginDemo: () => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Re-runs the boot requests after a failed initial load (e.g. backend unreachable). */
+  retryBoot: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -38,27 +43,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [authConfig, me] = await Promise.all([api.auth.config(), api.auth.me()]);
-        if (cancelled) return;
-        setConfig(authConfig);
-        setUser(me.user);
-        setBootError(null);
-      } catch (error) {
-        if (cancelled) return;
-        setBootError(getErrorMessage(error));
-        setUser(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const loadSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [authConfig, me] = await Promise.all([api.auth.config(), api.auth.me()]);
+      setConfig(authConfig);
+      setUser(me.user);
+      setBootError(null);
+    } catch (error) {
+      setBootError(getErrorMessage(error));
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadSession();
+  }, [loadSession]);
 
   useEffect(() => {
     const onUnauthorized = () => setUser(null);
@@ -74,12 +76,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.auth.logout();
+    // Signing out is explicit: drop this user's working copy and any reused prompt from the browser.
+    if (user?.id) removeStoredDraft(user.id);
+    try {
+      window.sessionStorage.removeItem(PROMPT_STORAGE_KEY);
+    } catch {
+      // ignore storage failures
+    }
     setUser(null);
-  }, []);
+  }, [user?.id]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, config, loading, bootError, loginDemo, logout, refreshUser }),
-    [user, config, loading, bootError, loginDemo, logout, refreshUser],
+    () => ({
+      user,
+      config,
+      loading,
+      bootError,
+      loginDemo,
+      logout,
+      refreshUser,
+      retryBoot: loadSession,
+    }),
+    [user, config, loading, bootError, loginDemo, logout, refreshUser, loadSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

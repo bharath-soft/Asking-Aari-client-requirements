@@ -215,4 +215,27 @@ describe("live Google integration (mocked network)", () => {
     });
     expect(await findOAuthAccount(userId)).toBeNull();
   });
+
+  it("asks the user to reconnect when stored tokens cannot be decrypted", async () => {
+    const user = await createUser({
+      googleId: "google-corrupt-token",
+      name: "Corrupt Token",
+      email: "corrupt-token@example.test",
+      profileImage: null,
+    });
+    await upsertOAuthAccount({
+      userId: user.id,
+      accessTokenEncrypted: "v1.bm90LXJlYWw.bm90LWEtdGFn.bm90LWNpcGhlcnRleHQ",
+      refreshTokenEncrypted: null,
+      tokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      scope: config.google.scopes.join(" "),
+      tokenType: "Bearer",
+    });
+
+    await expect(getValidGoogleAccessToken(user.id)).rejects.toMatchObject({
+      statusCode: 401,
+      code: "GOOGLE_RECONNECT_REQUIRED",
+    });
+    expect(await findOAuthAccount(user.id)).toBeNull();
+  });
 });

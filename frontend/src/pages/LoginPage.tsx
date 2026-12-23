@@ -51,7 +51,7 @@ function safeNext(value: string | null): string {
 }
 
 export function LoginPage() {
-  const { user, config, loading, bootError, loginDemo } = useAuth();
+  const { user, config, loading, bootError, loginDemo, retryBoot } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -182,7 +182,14 @@ export function LoginPage() {
                 <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-600" aria-hidden="true" />
                 <div className="leading-snug">
                   <p className="font-semibold">We couldn't load the app configuration.</p>
-                  <p className="mt-0.5 text-amber-800">Make sure the backend server is running, then refresh this page.</p>
+                  <p className="mt-0.5 text-amber-800">Make sure the backend server is running, then try again.</p>
+                  <button
+                    type="button"
+                    onClick={() => void retryBoot()}
+                    className="mt-2 rounded-lg font-semibold text-amber-900 underline decoration-amber-400 underline-offset-2 transition hover:text-amber-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                  >
+                    Try again
+                  </button>
                 </div>
               </div>
             )}

@@ -170,6 +170,45 @@ export async function updateFormForUser(
   });
 }
 
+export interface PublishFormInput {
+  form: FormDefinition;
+  googleFormId: string;
+  googleFormUrl: string;
+}
+
+/**
+ * Publishes a saved form in place: stores the freshly created Google Form id/url together with the
+ * latest content, so publishing a saved draft or republishing never leaves a duplicate row behind.
+ */
+export async function updatePublishedFormForUser(
+  userId: string,
+  formId: string,
+  input: PublishFormInput,
+): Promise<SavedFormDetail | null> {
+  const db = await getDb();
+  return db.withTransaction(async (tx) => {
+    const existingResult = await tx.query<FormRow>(
+      `${FORM_WITH_COUNT_SELECT} WHERE f.id = $1 AND f.user_id = $2 FOR UPDATE`,
+      [formId, userId],
+    );
+    if (!existingResult.rows[0]) return null;
+
+    await tx.query("DELETE FROM form_questions WHERE form_id = $1", [formId]);
+    await insertQuestions(tx, formId, input.form.questions);
+    await tx.query(
+      `UPDATE forms
+          SET title = $3, description = $4, status = 'created',
+              google_form_id = $5, google_form_url = $6, updated_at = now()
+        WHERE id = $1 AND user_id = $2`,
+      [formId, userId, input.form.title, input.form.description, input.googleFormId, input.googleFormUrl],
+    );
+    const updated = await getFormRowForUser(tx, userId, formId);
+    if (!updated) return null;
+    const questions = await getQuestionsForForm(tx, formId);
+    return mapSavedFormDetail(updated, questions);
+  });
+}
+
 export async function deleteFormForUser(userId: string, formId: string): Promise<boolean> {
   const db = await getDb();
   const result = await db.query(

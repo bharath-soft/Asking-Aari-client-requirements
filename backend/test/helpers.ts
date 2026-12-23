@@ -40,7 +40,7 @@ export interface DirectSession {
 export async function createExtraUserSession(app: Express): Promise<DirectSession> {
   const { createUser } = await import("../src/repositories/user.repo.js");
   const { createSession } = await import("../src/repositories/session.repo.js");
-  const { randomToken, sha256Hex } = await import("../src/utils/crypto.js");
+  const { randomToken, hashSessionToken } = await import("../src/utils/crypto.js");
   const userRow = await createUser({
     googleId: "google-extra-user",
     name: "Extra User",
@@ -48,7 +48,7 @@ export async function createExtraUserSession(app: Express): Promise<DirectSessio
     profileImage: null,
   });
   const sessionToken = randomToken(32);
-  await createSession(sha256Hex(sessionToken), userRow.id, new Date(Date.now() + 60 * 60 * 1000));
+  await createSession(hashSessionToken(sessionToken), userRow.id, new Date(Date.now() + 60 * 60 * 1000));
   const csrfResponse = await request(app).get("/api/auth/csrf").expect(200);
   const csrf = csrfResponse.body.csrfToken as string;
   expectCsrf(csrf);

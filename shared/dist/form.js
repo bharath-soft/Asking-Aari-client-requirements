@@ -220,6 +220,8 @@ export const createGoogleFormRequestSchema = z
     .object({
     form: formDefinitionSchema,
     generationId: z.string().uuid().optional(),
+    /** When present, the saved draft/published record is updated in place instead of creating a duplicate. */
+    formId: z.string().uuid().optional(),
 })
     .strict();
 export const saveFormRequestSchema = z

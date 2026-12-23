@@ -3,9 +3,10 @@ import request from "supertest";
 import type { Express } from "express";
 import { getDb } from "../src/db/client.js";
 import { sanitizeNextPath } from "../src/services/auth.service.js";
-import { decryptSecret, encryptSecret, sha256Hex } from "../src/utils/crypto.js";
+import { decryptSecret, encryptSecret, hashSessionToken } from "../src/utils/crypto.js";
 import { parseAndValidateAiOutput } from "../src/services/ai/openai-provider.js";
 import { createDemoSession, createTestApp } from "./helpers.js";
+import { redactUrlForLog } from "../src/app.js";
 
 describe("security primitives", () => {
   it("encrypts tokens with AES-256-GCM and detects tampering", () => {
@@ -40,6 +41,14 @@ describe("security primitives", () => {
     expect(sanitizeNextPath("/ok\nInjected")).toBe("/");
     expect(sanitizeNextPath(undefined)).toBe("/");
     expect(sanitizeNextPath("x".repeat(600))).toBe("/");
+  });
+
+  it("redacts sensitive OAuth query parameters from logged request URLs", () => {
+    expect(redactUrlForLog("/api/forms?sort=newest")).toBe("/api/forms?sort=newest");
+    const redacted = redactUrlForLog("/api/auth/google/callback?code=secret-code&state=secret-state&scope=openid");
+    expect(redacted).not.toContain("secret-code");
+    expect(redacted).not.toContain("secret-state");
+    expect(redacted).toContain("scope=openid");
   });
 
   it("validates AI output strictly and tolerates fenced JSON", () => {
@@ -124,7 +133,7 @@ describe("security integration", () => {
     const db = await getDb();
     const rows = await db.query<{ token_hash: string }>("SELECT token_hash FROM sessions");
     expect(rows.rows.some((row) => row.token_hash === rawToken)).toBe(false);
-    expect(rows.rows.some((row) => row.token_hash === sha256Hex(rawToken))).toBe(true);
+    expect(rows.rows.some((row) => row.token_hash === hashSessionToken(rawToken))).toBe(true);
 
     // Missing CSRF header on authenticated mutations is rejected.
     const missingHeader = await agent.post("/api/forms").send({ form: {} });
@@ -134,7 +143,7 @@ describe("security integration", () => {
     await agent.post("/api/auth/logout").set("x-csrf-token", csrf).expect(200);
     const after = await db.query<{ count: number }>(
       "SELECT COUNT(*)::int AS count FROM sessions WHERE token_hash = $1",
-      [sha256Hex(rawToken)],
+      [hashSessionToken(rawToken)],
     );
     expect(Number(after.rows[0]?.count ?? 0)).toBe(0);
     expect(login.body.user.email).toBe("demo@local.test");

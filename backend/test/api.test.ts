@@ -286,6 +286,7 @@ describe("API integration", () => {
     expect(html).toContain("Suggestions");
     expect(html).toContain("The teacher explains concepts clearly.");
     expect(html).toContain("<form id=\"mock-google-form\"");
+    expect(html).not.toContain("novalidate");
     expect((html.match(/<span class="req" aria-hidden="true">\*<\/span>/g) ?? []).length).toBe(13);
     expect((html.match(/aria-required="true"/g) ?? []).length).toBeGreaterThanOrEqual(13);
     expect((html.match(/data-question-type="LINEAR_SCALE"/g) ?? []).length).toBe(10);
@@ -300,6 +301,66 @@ describe("API integration", () => {
     // Deleting the form removes the preview.
     await demo.agent.delete(`/api/forms/${saved.id}`).set("x-csrf-token", demo.csrf).expect(204);
     await request(app).get(previewPath).expect(404);
+  });
+
+  it("publishes a saved draft in place instead of creating a duplicate", async () => {
+    const generated = await demo.agent
+      .post("/api/ai/generate")
+      .set("x-csrf-token", demo.csrf)
+      .send({ prompt: STUDENT_PROMPT })
+      .expect(200);
+    const draftResponse = await demo.agent
+      .post("/api/forms")
+      .set("x-csrf-token", demo.csrf)
+      .send({ form: generated.body.form })
+      .expect(201);
+    const draftId = draftResponse.body.form.id as string;
+    const before = await demo.agent.get("/api/forms").expect(200);
+
+    const revised = { ...generated.body.form, title: "Revised Feedback Form" };
+    const published = await demo.agent
+      .post("/api/forms/create-google")
+      .set("x-csrf-token", demo.csrf)
+      .send({ form: revised, formId: draftId })
+      .expect(201);
+
+    expect(published.body.form.id).toBe(draftId);
+    expect(published.body.form).toMatchObject({ title: "Revised Feedback Form", status: "created" });
+    expect(published.body.form.googleFormId).toMatch(/^mockform-/);
+    expect(published.body.form.googleFormUrl).toBe(published.body.googleFormUrl);
+    expect(published.body.form.questions).toHaveLength(14);
+
+    // The saved row was updated in place: no duplicate draft remains.
+    const after = await demo.agent.get("/api/forms").expect(200);
+    expect(after.body.forms).toHaveLength(before.body.forms.length);
+    expect(after.body.forms.filter((item: { title: string }) => item.title === "Revised Feedback Form")).toHaveLength(1);
+    const viewer = await request(app).get(new URL(published.body.googleFormUrl).pathname).expect(200);
+    expect(viewer.text).toContain("Revised Feedback Form");
+
+    // Republishing the same record replaces the link again without adding rows.
+    const republished = await demo.agent
+      .post("/api/forms/create-google")
+      .set("x-csrf-token", demo.csrf)
+      .send({ form: revised, formId: draftId })
+      .expect(201);
+    expect(republished.body.form.id).toBe(draftId);
+    expect(republished.body.form.googleFormId).not.toBe(published.body.form.googleFormId);
+    const afterRepublish = await demo.agent.get("/api/forms").expect(200);
+    expect(afterRepublish.body.forms).toHaveLength(before.body.forms.length);
+    const staleViewer = await request(app).get(new URL(published.body.googleFormUrl).pathname).expect(404);
+    expect(staleViewer.text).toContain("Form not found");
+
+    // Another user cannot publish (or overwrite) someone else's form id.
+    const extraBefore = await request(app).get("/api/forms").set("Cookie", extra.cookie).expect(200);
+    const hijack = await request(app)
+      .post("/api/forms/create-google")
+      .set("Cookie", extra.cookie)
+      .set("x-csrf-token", extra.csrf)
+      .send({ form: MINIMAL_FORM, formId: draftId })
+      .expect(404);
+    expect(hijack.body.error.code).toBe("NOT_FOUND");
+    const extraAfter = await request(app).get("/api/forms").set("Cookie", extra.cookie).expect(200);
+    expect(extraAfter.body.forms).toHaveLength(extraBefore.body.forms.length);
   });
 
   it("validates create-google requests and generation ownership", async () => {

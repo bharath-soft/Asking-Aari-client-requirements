@@ -9,6 +9,15 @@ export function sha256Hex(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
+/**
+ * Keyed hash used for opaque session tokens before they are stored in the database.
+ * Peppering with SESSION_SECRET means a leaked sessions table cannot be verified against
+ * candidate cookie values without the server secret.
+ */
+export function hashSessionToken(token: string): string {
+  return crypto.createHmac("sha256", config.session.secret).update(token).digest("hex");
+}
+
 export function newId(): string {
   return crypto.randomUUID();
 }

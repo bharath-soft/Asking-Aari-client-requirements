@@ -400,8 +400,8 @@ export function DashboardPage() {
             {loading && <span className="ml-2 text-indigo-500">Updating…</span>}
           </p>
 
-          {/* Desktop table */}
-          <div className={`card hidden overflow-hidden md:block ${loading ? "opacity-70 transition-opacity" : ""}`}>
+          {/* Desktop table: only when there is room for every column (xl+ with the sidebar visible) */}
+          <div className={`card hidden overflow-hidden xl:block ${loading ? "opacity-70 transition-opacity" : ""}`}>
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -415,8 +415,9 @@ export function DashboardPage() {
               <tbody className="divide-y divide-slate-100">
                 {forms.map((form) => (
                   <tr key={form.id} className="group transition hover:bg-slate-50/70">
-                    <td className="max-w-[360px] px-5 py-4">
-                      <button type="button" onClick={() => openForm(form)} className="block max-w-full text-left">
+                    {/* w-full + max-w-0 makes the text truncate instead of pushing the action buttons out of the card. */}
+                    <td className="w-full max-w-0 px-5 py-4">
+                      <button type="button" onClick={() => openForm(form)} className="block w-full text-left">
                         <span className="block truncate font-semibold text-slate-900 group-hover:text-indigo-700">{form.title}</span>
                         <span className="mt-0.5 block truncate text-[13px] text-slate-500">
                           {form.description.trim() || "No description"}
@@ -483,8 +484,8 @@ export function DashboardPage() {
             </table>
           </div>
 
-          {/* Mobile cards */}
-          <div className={`space-y-3 md:hidden ${loading ? "opacity-70 transition-opacity" : ""}`}>
+          {/* Cards for phones, tablets and narrow laptop windows */}
+          <div className={`grid gap-3 md:grid-cols-2 xl:hidden ${loading ? "opacity-70 transition-opacity" : ""}`}>
             {forms.map((form) => (
               <article key={form.id} className="card p-4">
                 <div className="flex items-start justify-between gap-3">

@@ -168,6 +168,16 @@ export function hasRequiredGoogleScope(scope: string | null | undefined): boolea
   return scope.split(/\s+/).includes(REQUIRED_GOOGLE_SCOPE);
 }
 
+function decryptStoredToken(encrypted: string, userId: string, kind: "access" | "refresh"): string | null {
+  try {
+    return decryptSecret(encrypted);
+  } catch (error) {
+    // A rotated TOKEN_ENCRYPTION_KEY or corrupted row cannot be recovered; ask the user to reconnect.
+    logger.warn({ err: error, userId, kind }, "Stored Google token could not be decrypted");
+    return null;
+  }
+}
+
 /**
  * Returns a valid access token for the user's linked Google account.
  * Refreshes expired access tokens automatically and encrypts refreshed tokens at rest.
@@ -185,7 +195,11 @@ export async function getValidGoogleAccessToken(userId: string): Promise<string>
     );
   }
 
-  const accessToken = decryptSecret(account.access_token_encrypted);
+  const accessToken = decryptStoredToken(account.access_token_encrypted, userId, "access");
+  if (!accessToken) {
+    await oauthRepo.deleteOAuthAccount(userId);
+    throw unauthorized("GOOGLE_RECONNECT_REQUIRED", "Your Google connection has expired. Please reconnect your Google account.");
+  }
   const expiresAt = account.token_expires_at ? new Date(account.token_expires_at).getTime() : 0;
   const needsRefresh = expiresAt > 0 && expiresAt <= Date.now() + 60_000;
 
@@ -198,7 +212,11 @@ export async function getValidGoogleAccessToken(userId: string): Promise<string>
     throw unauthorized("GOOGLE_RECONNECT_REQUIRED", "Your Google connection has expired. Please reconnect your Google account.");
   }
 
-  const refreshToken = decryptSecret(account.refresh_token_encrypted);
+  const refreshToken = decryptStoredToken(account.refresh_token_encrypted, userId, "refresh");
+  if (!refreshToken) {
+    await oauthRepo.deleteOAuthAccount(userId);
+    throw unauthorized("GOOGLE_RECONNECT_REQUIRED", "Your Google connection has expired. Please reconnect your Google account.");
+  }
   const refreshed = await refreshAccessToken(userId, refreshToken);
   const nextScope = refreshed.scope ? `${refreshed.scope} ${account.scope ?? ""}`.trim() : account.scope;
   await oauthRepo.upsertOAuthAccount({

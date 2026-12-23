@@ -133,14 +133,14 @@ export function PublishSuccessModal({
             {mock ? (
               <>
                 <span className="font-semibold text-slate-600">Demo mode:</span> this link is served locally by this app and doesn't
-                record responses. Add Google OAuth credentials on the server to publish real Google Forms. Editing and publishing
-                again creates a new saved form.
+                record responses. Add Google OAuth credentials on the server to publish real Google Forms. Publishing again creates a
+                fresh preview link and replaces this link in your saved form.
               </>
             ) : (
               <>
                 <span className="font-semibold text-slate-600">Good to know:</span> anyone with the link can respond, and responses are
-                collected in Google Forms. Editing this draft later doesn't change the live Google Form — publish again to create an
-                updated one.
+                collected in Google Forms. Editing this draft later doesn't change the live Google Form — publishing again creates an
+                updated form and points your saved link to it.
               </>
             )}
           </p>

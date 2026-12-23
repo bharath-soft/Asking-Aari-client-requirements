@@ -250,11 +250,15 @@ export const api = {
         body: patch,
       }),
     remove: (id: string) => apiRequest<void>(`/api/forms/${encodeURIComponent(id)}`, { method: "DELETE" }),
-    createGoogle: (form: FormDefinition, generationId?: string | null) =>
-      apiRequest<CreateGoogleFormResponse>("/api/forms/create-google", {
-        method: "POST",
-        body: generationId ? { form, generationId } : { form },
-      }),
+    createGoogle: (
+      form: FormDefinition,
+      options: { generationId?: string | null; formId?: string | null } = {},
+    ) => {
+      const body: { form: FormDefinition; generationId?: string; formId?: string } = { form };
+      if (options.generationId) body.generationId = options.generationId;
+      if (options.formId) body.formId = options.formId;
+      return apiRequest<CreateGoogleFormResponse>("/api/forms/create-google", { method: "POST", body });
+    },
   },
   history: {
     list: (limit = 50, signal?: AbortSignal) =>

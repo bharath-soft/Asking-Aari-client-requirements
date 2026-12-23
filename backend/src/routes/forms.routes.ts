@@ -16,6 +16,7 @@ import {
   getFormDetailForUser,
   listFormsForUser,
   updateFormForUser,
+  updatePublishedFormForUser,
 } from "../repositories/form.repo.js";
 import { getGenerationForUser } from "../repositories/history.repo.js";
 import { createGoogleFormForUser } from "../services/google/google.service.js";
@@ -46,14 +47,26 @@ router.post(
       }
     }
 
+    if (body.formId) {
+      const existing = await getFormDetailForUser(auth.userId, body.formId);
+      if (!existing) throw notFound("Form not found");
+    }
+
     const created = await createGoogleFormForUser(auth.userId, form);
-    const saved = await createForm({
-      userId: auth.userId,
-      form,
-      status: "created",
-      googleFormId: created.googleFormId,
-      googleFormUrl: created.googleFormUrl,
-    });
+    const saved = body.formId
+      ? await updatePublishedFormForUser(auth.userId, body.formId, {
+          form,
+          googleFormId: created.googleFormId,
+          googleFormUrl: created.googleFormUrl,
+        })
+      : await createForm({
+          userId: auth.userId,
+          form,
+          status: "created",
+          googleFormId: created.googleFormId,
+          googleFormUrl: created.googleFormUrl,
+        });
+    if (!saved) throw notFound("Form not found");
 
     res.status(201).json({ form: saved, googleFormUrl: created.googleFormUrl });
   }),

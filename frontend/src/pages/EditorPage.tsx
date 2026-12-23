@@ -423,7 +423,10 @@ function EditorWorkspace({ draft, integrationMode, generatedInfo, onPublished }:
     const clean = normalizeFormDefinition(validation.data);
     setPublishing(true);
     try {
-      const result = await api.forms.createGoogle(clean, draft.generationId);
+      const result = await api.forms.createGoogle(clean, {
+        generationId: draft.generationId,
+        formId: draft.formId,
+      });
       markPublished(result.form);
       setSavedSignature(signature);
       setShowErrors(false);
@@ -830,13 +833,17 @@ export function EditorPage() {
   const [retryKey, setRetryKey] = useState(0);
   const [publishResult, setPublishResult] = useState<PublishResult | null>(null);
 
-  const draftFormId = draft?.formId ?? null;
   const hasDraft = draft !== null;
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
 
   useEffect(() => {
     if (!hydrated) return;
     if (formIdParam) {
-      if (hasDraft && draftFormId === formIdParam) {
+      // Read the latest draft through a ref so that changes to the draft (e.g. resetting it while
+      // navigating away from a missing form) never re-trigger this fetch.
+      const currentDraft = draftRef.current;
+      if (currentDraft && currentDraft.formId === formIdParam) {
         setLoadState((prev) => (prev.status === "idle" ? prev : { status: "idle" }));
         return;
       }
@@ -862,7 +869,7 @@ export function EditorPage() {
     }
     ensureDraft();
     setLoadState((prev) => (prev.status === "idle" ? prev : { status: "idle" }));
-  }, [formIdParam, hydrated, retryKey, draftFormId, hasDraft, openSavedForm, ensureDraft, navigate]);
+  }, [formIdParam, hydrated, retryKey, openSavedForm, ensureDraft, navigate]);
 
   const integrationMode = config?.integrationMode ?? "mock";
   const generatedInfo = useMemo(() => {

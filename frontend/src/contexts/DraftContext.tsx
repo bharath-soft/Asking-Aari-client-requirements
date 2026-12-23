@@ -13,14 +13,14 @@ import {
   createEmptyDraft,
   draftFromFormDefinition,
   draftFromSavedForm,
+  draftStorageKey,
+  removeStoredDraft,
   type EditorDraft,
 } from "../lib/draft";
 import { useAuth } from "./AuthContext";
 
-const STORAGE_PREFIX = "gfa_editor_draft_v1:";
-
 function storageKey(userId: string | null): string | null {
-  return userId ? `${STORAGE_PREFIX}${userId}` : null;
+  return userId ? draftStorageKey(userId) : null;
 }
 
 function loadStoredDraft(userId: string | null): EditorDraft | null {
@@ -92,14 +92,6 @@ function persistDraft(userId: string | null, draft: EditorDraft | null): void {
   }
 }
 
-function removeStoredDraft(userId: string): void {
-  try {
-    window.localStorage.removeItem(`${STORAGE_PREFIX}${userId}`);
-  } catch {
-    // ignore
-  }
-}
-
 export interface DraftContextValue {
   draft: EditorDraft | null;
   hydrated: boolean;
@@ -124,10 +116,12 @@ export function DraftProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const previous = previousUserRef.current;
-    if (previous && previous !== userId) {
-      // Logging out (or switching accounts): drop the previous user's working copy.
+    if (previous && userId && previous !== userId) {
+      // Switching directly between two accounts: never carry the previous user's draft over.
       removeStoredDraft(previous);
     }
+    // Signing out explicitly clears the stored draft in AuthContext. If a session simply expires,
+    // the draft stays on this device (keyed by user id) so it can be restored after signing back in.
     previousUserRef.current = userId;
     setDraft(loadStoredDraft(userId));
     setHydratedFor(userId);

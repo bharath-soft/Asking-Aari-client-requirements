@@ -3,7 +3,7 @@ import { config } from "../config/env.js";
 import * as sessionRepo from "../repositories/session.repo.js";
 import * as userRepo from "../repositories/user.repo.js";
 import type { UserRow } from "../repositories/mappers.js";
-import { randomToken, sha256Hex } from "../utils/crypto.js";
+import { hashSessionToken, randomToken } from "../utils/crypto.js";
 
 const SESSION_MAX_AGE_MS = config.session.ttlHours * 60 * 60 * 1000;
 
@@ -35,14 +35,14 @@ export function clearSessionCookie(res: Response): void {
 
 export async function createSessionForUser(res: Response, userId: string): Promise<void> {
   const token = randomToken(32);
-  const tokenHash = sha256Hex(token);
+  const tokenHash = hashSessionToken(token);
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_MS);
   await sessionRepo.createSession(tokenHash, userId, expiresAt);
   setSessionCookie(res, token, expiresAt);
 }
 
 export async function authenticateSessionToken(token: string): Promise<{ user: UserRow; tokenHash: string } | null> {
-  const tokenHash = sha256Hex(token);
+  const tokenHash = hashSessionToken(token);
   const user = await sessionRepo.findUserBySessionTokenHash(tokenHash);
   if (!user) return null;
   return { user, tokenHash };
@@ -59,7 +59,7 @@ export async function authenticateRequestCookies(
 export async function destroySession(cookies: Record<string, string | undefined> | undefined, res: Response): Promise<void> {
   const token = getSessionCookieValue(cookies);
   if (token) {
-    await sessionRepo.deleteSession(sha256Hex(token));
+    await sessionRepo.deleteSession(hashSessionToken(token));
   }
   clearSessionCookie(res);
 }

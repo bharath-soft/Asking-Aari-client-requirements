@@ -21,6 +21,28 @@ import { getAiProviderInfo } from "./services/ai/ai.service.js";
 import { asyncHandler } from "./utils/async-handler.js";
 import { logger } from "./utils/logger.js";
 
+const SENSITIVE_QUERY_KEYS = new Set(["code", "state", "token", "access_token", "refresh_token", "id_token", "api_key"]);
+
+/** Strips sensitive query values (e.g. OAuth `code`/`state`) before request URLs reach logs. */
+export function redactUrlForLog(rawUrl: string): string {
+  const queryIndex = rawUrl.indexOf("?");
+  if (queryIndex === -1) return rawUrl;
+  const pathPart = rawUrl.slice(0, queryIndex);
+  try {
+    const params = new URLSearchParams(rawUrl.slice(queryIndex + 1));
+    let changed = false;
+    for (const key of SENSITIVE_QUERY_KEYS) {
+      if (params.has(key)) {
+        params.set(key, "[REDACTED]");
+        changed = true;
+      }
+    }
+    return changed ? `${pathPart}?${params.toString()}` : rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
 export async function createApp(): Promise<Express> {
   await ensureDatabaseReady();
 
@@ -69,7 +91,7 @@ export async function createApp(): Promise<Express> {
       },
       serializers: {
         req(req) {
-          return { id: req.id, method: req.method, url: req.url };
+          return { id: req.id, method: req.method, url: redactUrlForLog(req.url ?? "") };
         },
         res(res) {
           return { statusCode: res.statusCode };

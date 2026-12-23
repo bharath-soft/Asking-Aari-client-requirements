@@ -1,2 +1,29 @@
-
+# Dependencies
 node_modules/
+
+# Local secrets — never commit
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+shared/dist/
+frontend/dist/
+backend/dist/
+*.tsbuildinfo
+
+# Local database + logs
+data/
+**/data/
+*.log
+logs/
+backend-test-out.txt
+
+# Test / tooling caches
+coverage/
+.vite/
+**/.vite/
+*.tmp
+.DS_Store
+Thumbs.db
